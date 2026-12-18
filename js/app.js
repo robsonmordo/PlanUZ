@@ -145,12 +145,15 @@ async function syncFromNetwork() {
   setSyncStatus('loading', 'Sprawdzanie aktualizacji planu...');
 
   const workerUrl = (state.settings.workerUrl || '').trim();
-  const candidates = [];
-  if (workerUrl) {
-    const sep = workerUrl.includes('?') ? '&' : '?';
-    candidates.push({ url: `${workerUrl}${sep}t=${Date.now()}`, label: 'Live Proxy (UZ)' });
-  }
-  candidates.push({ url: `${CONFIG.localSyncedIcsUrl}?t=${Date.now()}`, label: 'GitHub Auto-Sync' });
+const candidates = [];
+if (workerUrl) {
+  const sep = workerUrl.includes('?') ? '&' : '?';
+  candidates.push({ url: `${workerUrl}${sep}t=${Date.now()}`, label: 'Live Proxy (UZ)' });
+}
+if (window.Capacitor?.isNativePlatform?.()) {
+  candidates.push({ url: `${CONFIG.uzIcsDirectUrl}&t=${Date.now()}`, label: 'Bezpośrednio z UZ' });
+}
+candidates.push({ url: `${CONFIG.localSyncedIcsUrl}?t=${Date.now()}`, label: 'Kopia lokalna / GitHub' });
 
   let fetchedText = null;
   let usedLabel = '';
@@ -883,7 +886,7 @@ function bindEvents() {
 }
 
 // Rejestracja Service Workera (PWA offline)
-if ('serviceWorker' in navigator) {
+if if ('serviceWorker' in navigator && !(window.Capacitor?.isNativePlatform?.())) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
