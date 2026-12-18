@@ -1,0 +1,55 @@
+name: Buduj aplikację Android (APK)
+
+on:
+  workflow_dispatch: # Uruchamiasz ręcznie przyciskiem w zakładce Actions
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz kod repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Skonfiguruj Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Przygotuj folder aplikacji (www)
+        run: |
+          mkdir -p www
+          cp index.html manifest.json sw.js www/
+          cp -r css js assets data www/
+
+      - name: Zainstaluj Capacitor
+        run: npm install
+
+      - name: Wygeneruj projekt Android
+        run: npx cap add android
+
+      - name: Wygeneruj ikony aplikacji Android
+        run: |
+          cp assets/icon-512.png assets/icon.png
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#0b1120' --splashBackgroundColor '#0b1120' || true
+
+      - name: Zsynchronizuj pliki webowe z Androidem
+        run: npx cap sync android
+
+      - name: Zbuduj plik APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Plan-UZ-22BN.apk
+
+      - name: Udostępnij gotowy plik APK do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plan-UZ-22BN-APK
+          path: Plan-UZ-22BN.apk
